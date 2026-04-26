@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OBR Stats</title>
+  <style>
+    body { font-family: monospace; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: 0.5rem; }
+    .ranges { margin-bottom: 2rem; }
+    .ranges button {
+      margin-right: 0.5rem; padding: 0.3rem 0.9rem;
+      cursor: pointer; border: 1px solid #999; background: #fff;
+    }
+    .ranges button.active { font-weight: bold; background: #eee; }
+    h2 { margin: 2rem 0 0.5rem; }
+    h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; color: #555; }
+    .summary { margin-bottom: 0.5rem; color: #555; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 0.5rem; }
+    th, td { border: 1px solid #ccc; padding: 0.35rem 0.75rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    thead tr { background: #f0f0f0; }
+    tfoot tr { font-weight: bold; background: #f8f8f8; }
+    #output { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>OBR Stats</h1>
+  <div class="ranges">
+    <button data-range="24h">24h</button>
+    <button data-range="7d" class="active">7d</button>
+    <button data-range="30d">30d</button>
+    <button data-range="all">all</button>
+  </div>
+  <div id="output">Loading…</div>
+
+  <script>
+    let currentRange = '7d';
+
+    async function load(range) {
+      document.getElementById('output').textContent = 'Loading…';
+      try {
+        const res = await fetch(`/api/stats?range=${range}`);
+        const data = await res.json();
+        render(data);
+      } catch (e) {
+        document.getElementById('output').textContent = 'Error loading stats.';
+      }
+    }
+
+    function render(data) {
+      const out = document.getElementById('output');
+      if (!data.length) { out.textContent = 'No data.'; return; }
+
+      out.innerHTML = data.map(ext => `
+        <h2>${ext.extid}</h2>
+        <p class="summary">
+          ${ext.rooms} rooms &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h
+        </p>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Rooms</th><th>Users</th></tr>
+          </thead>
+          <tbody>
+            ${ext.buckets.map(b => `
+              <tr><td>${b.date}</td><td>${b.rooms}</td><td>${b.users}</td></tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td>${ext.rooms}</td><td>${ext.users}</td></tr>
+          </tfoot>
+        </table>
+        <h3>No-room installs</h3>
+        <p class="summary">${ext.no_room.users} users loaded outside a room</p>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Users</th></tr>
+          </thead>
+          <tbody>
+            ${ext.no_room.buckets.map(b => `
+              <tr><td>${b.date}</td><td>${b.users}</td></tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td>${ext.no_room.users}</td></tr>
+          </tfoot>
+        </table>
+      `).join('');
+    }
+
+    document.querySelector('.ranges').addEventListener('click', e => {
+      const range = e.target.dataset.range;
+      if (!range) return;
+      document.querySelectorAll('.ranges button').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      currentRange = range;
+      load(currentRange);
+    });
+
+    load(currentRange);
+  </script>
+</body>
+</html>

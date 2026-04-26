@@ -1,0 +1,81 @@
+const RANGE_MS = {
+  '24h': 24 * 60 * 60 * 1000,
+  '7d':  7  * 24 * 60 * 60 * 1000,
+  '30d': 30 * 24 * 60 * 60 * 1000,
+  'all': null,
+};
+
+export async function getStats(db, range) {
+  const ms = RANGE_MS[range] ?? RANGE_MS['7d'];
+  const since = ms != null ? Date.now() - ms : 0;
+
+  const bucket = range === '24h'
+    ? "strftime('%Y-%m-%d %H:00', datetime(ts/1000, 'unixepoch'))"
+    : "date(ts/1000, 'unixepoch')";
+
+  const { results: extids } = await db
+    .prepare('SELECT DISTINCT extid FROM ping WHERE ts >= ?')
+    .bind(since)
+    .all();
+
+  const result = [];
+
+  for (const { extid } of extids) {
+    const totals = await db.prepare(`
+      SELECT
+        COUNT(DISTINCT roomid) AS rooms,
+        COUNT(DISTINCT uid)    AS users,
+        (
+          SELECT AVG(dur) FROM (
+            SELECT (MAX(ts) - MIN(ts)) / 3600000.0 AS dur
+            FROM ping
+            WHERE extid = ? AND ts >= ? AND roomid != ''
+            GROUP BY roomid
+          )
+        ) AS avg_duration_hours
+      FROM ping
+      WHERE extid = ? AND ts >= ? AND roomid != ''
+    `).bind(extid, since, extid, since).first();
+
+    const { results: buckets } = await db.prepare(`
+      SELECT
+        ${bucket}                  AS date,
+        COUNT(DISTINCT roomid)     AS rooms,
+        COUNT(DISTINCT uid)        AS users
+      FROM ping
+      WHERE extid = ? AND ts >= ? AND roomid != ''
+      GROUP BY ${bucket}
+      ORDER BY date
+    `).bind(extid, since).all();
+
+    const no_room_total = await db.prepare(`
+      SELECT COUNT(DISTINCT uid) AS users
+      FROM ping
+      WHERE extid = ? AND ts >= ? AND roomid = ''
+    `).bind(extid, since).first();
+
+    const { results: no_room_buckets } = await db.prepare(`
+      SELECT
+        ${bucket}              AS date,
+        COUNT(DISTINCT uid)    AS users
+      FROM ping
+      WHERE extid = ? AND ts >= ? AND roomid = ''
+      GROUP BY ${bucket}
+      ORDER BY date
+    `).bind(extid, since).all();
+
+    result.push({
+      extid,
+      rooms: totals.rooms ?? 0,
+      users: totals.users ?? 0,
+      avg_duration_hours: Math.round((totals.avg_duration_hours ?? 0) * 10) / 10,
+      buckets,
+      no_room: {
+        users: no_room_total.users ?? 0,
+        buckets: no_room_buckets,
+      },
+    });
+  }
+
+  return result;
+}

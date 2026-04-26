@@ -1,0 +1,17 @@
+{
+  "name": "cf-basic-stats",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/obr.js --bundle --format=iife --minify --outfile=public/scripts/obr.js",
+    "dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "wrangler": "^3.0.0"
+  },
+  "dependencies": {
+    "@owlbear-rodeo/sdk": "*"
+  }
+}

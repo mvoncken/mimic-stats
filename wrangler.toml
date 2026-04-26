@@ -1,0 +1,20 @@
+name = "mimic-stats"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+assets = { directory = "./public" }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mimic-stats"
+database_id = "b7772b80-d233-4825-95df-871aac1a7555"
+
+
+[observability]
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[[routes]]
+pattern = "ext.friendlymimic.com/*"
+zone_name = "friendlymimic.com"
