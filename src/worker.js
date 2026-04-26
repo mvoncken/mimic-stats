@@ -12,9 +12,9 @@ export default {
 };
 
 function handleHb(url, env, ctx) {
-  const extid = url.searchParams.get('extid');
-  const roomid = url.searchParams.get('roomid');
-  const uid = url.searchParams.get('uid');
+  const extid = url.searchParams.get('ext');
+  const roomid = url.searchParams.get('room');
+  const uid = url.searchParams.get('u');
 
   if (!extid || roomid == null || !uid) {
     return new Response('Missing params', { status: 400 });

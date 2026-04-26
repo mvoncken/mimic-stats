@@ -70,7 +70,8 @@
             <tr><td>Total</td><td>${ext.rooms}</td><td>${ext.users}</td></tr>
           </tfoot>
         </table>
-        <h3>No-room installs</h3>
+        ${ext.no_room.users > 0 ? `
+        <h3>Index page</h3>
         <p class="summary">${ext.no_room.users} users loaded outside a room</p>
         <table>
           <thead>
@@ -84,7 +85,7 @@
           <tfoot>
             <tr><td>Total</td><td>${ext.no_room.users}</td></tr>
           </tfoot>
-        </table>
+        </table>` : ''}
       `).join('');
     }
 

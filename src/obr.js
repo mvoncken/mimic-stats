@@ -20,12 +20,12 @@ if (extid) {
       localStorage.setItem('_mimic_uid', localUid);
     }
     h(localUid).then(uid => {
-      fetch(`${BASE}/hb?extid=${encodeURIComponent(extid)}&roomid=&uid=${uid}`, { keepalive: true }).catch(() => {});
+      fetch(`${BASE}/hb?ext=${encodeURIComponent(extid)}&room=&u=${uid}`, { keepalive: true }).catch(() => {});
     });
   } else {
     OBR.onReady(async () => {
       const [r, u] = await Promise.all([h(OBR.room.id), h(OBR.player.id)]);
-      const url = `${BASE}/hb?extid=${encodeURIComponent(extid)}&roomid=${r}&uid=${u}`;
+      const url = `${BASE}/hb?ext=${encodeURIComponent(extid)}&room=${r}&u=${u}`;
 
       function ping() {
         fetch(url, { keepalive: true }).catch(() => {});
