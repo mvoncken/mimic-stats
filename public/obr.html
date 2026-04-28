@@ -22,6 +22,16 @@
     thead tr { background: #f0f0f0; }
     tfoot tr { font-weight: bold; background: #f8f8f8; }
     #output { margin-top: 1rem; }
+    .tip { position: relative; cursor: help; color: #999; }
+    .tip::after {
+      content: attr(data-tip);
+      position: absolute; left: 1.2em; top: -0.3em;
+      background: #333; color: #fff;
+      padding: 0.2em 0.5em; border-radius: 3px;
+      white-space: nowrap; font-size: 0.85em;
+      display: none;
+    }
+    .tip:hover::after { display: block; }
   </style>
 </head>
 <body>
@@ -56,11 +66,11 @@
       out.innerHTML = data.map(ext => `
         <h2>${ext.extid}</h2>
         <p class="summary">
-          ${ext.rooms} rooms &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h <i>per user/room/day</i>
+          ${ext.rooms - ext.solo_rooms} sessions / ${ext.solo_rooms} solo &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg room size ${Math.round((ext.users - ext.solo_rooms) / (ext.rooms - ext.solo_rooms) * 10) / 10} <span class="tip" data-tip="non-solo rooms only">ⓘ</span> &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h <span class="tip" data-tip="per user/room/day">ⓘ</span>
         </p>
         <table>
           <thead>
-            <tr><th>Date</th><th>Rooms</th><th>Users</th></tr>
+            <tr><th>Date</th><th>Rooms</th><th>Players</th></tr>
           </thead>
           <tbody>
             ${ext.buckets.map(b => `
@@ -76,7 +86,7 @@
         <p class="summary">${ext.no_room.users} users loaded outside a room</p>
         <table>
           <thead>
-            <tr><th>Date</th><th>Users</th></tr>
+            <tr><th>Date</th><th>Players</th></tr>
           </thead>
           <tbody>
             ${ext.no_room.buckets.map(b => `

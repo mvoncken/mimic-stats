@@ -52,6 +52,14 @@ export async function getStats(db, range) {
       ORDER BY date
     `).bind(extid, since).all();
 
+    const solo = await db.prepare(`
+      SELECT COUNT(*) AS solo_rooms FROM (
+        SELECT roomid FROM ping
+        WHERE extid = ? AND ts >= ? AND roomid != ''
+        GROUP BY roomid HAVING COUNT(DISTINCT uid) = 1
+      )
+    `).bind(extid, since).first();
+
     const no_room_total = await db.prepare(`
       SELECT COUNT(DISTINCT uid) AS users
       FROM ping
@@ -71,6 +79,7 @@ export async function getStats(db, range) {
     result.push({
       extid,
       rooms: totals.rooms ?? 0,
+      solo_rooms: solo.solo_rooms ?? 0,
       users: totals.users ?? 0,
       avg_duration_hours: Math.round((totals.avg_duration_hours ?? 0) * 10) / 10,
       buckets,
