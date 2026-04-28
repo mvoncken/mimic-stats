@@ -26,6 +26,7 @@
 </head>
 <body>
   <h1>OBR Stats</h1>
+  <p id="utc-time" style="color:#999;margin-bottom:0.5rem"></p>
   <div class="ranges">
     <button data-range="24h">24h</button>
     <button data-range="7d" class="active">7d</button>
@@ -55,7 +56,7 @@
       out.innerHTML = data.map(ext => `
         <h2>${ext.extid}</h2>
         <p class="summary">
-          ${ext.rooms} rooms &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h
+          ${ext.rooms} rooms &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h <i>per user/room/day</i>
         </p>
         <table>
           <thead>
@@ -88,6 +89,10 @@
         </table>` : ''}
       `).join('');
     }
+
+    const now = new Date();
+    document.getElementById('utc-time').textContent =
+      now.toUTCString().replace('GMT', 'UTC') + '  ·  Day boundary: UTC-12';
 
     document.querySelector('.ranges').addEventListener('click', e => {
       const range = e.target.dataset.range;

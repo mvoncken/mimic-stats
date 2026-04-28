@@ -27,10 +27,14 @@ export async function getStats(db, range) {
         COUNT(DISTINCT uid)    AS users,
         (
           SELECT AVG(dur) FROM (
-            SELECT (MAX(ts) - MIN(ts)) / 3600000.0 AS dur
+            -- Slice by (roomid, uid, UTC-12 day): DMs keep rooms open for days,
+            -- and users can attend multiple sessions in one week. UTC-12 shifts
+            -- the day boundary to noon UTC so US evening sessions don't split
+            -- across two days. Cap at 12h guards against forgotten open tabs.
+            SELECT MIN((MAX(ts) - MIN(ts)) / 3600000.0, 12.0) AS dur
             FROM ping
             WHERE extid = ? AND ts >= ? AND roomid != ''
-            GROUP BY roomid
+            GROUP BY roomid, uid, date((ts/1000 - 43200), 'unixepoch')
           )
         ) AS avg_duration_hours
       FROM ping
