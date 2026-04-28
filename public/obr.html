@@ -66,7 +66,7 @@
       out.innerHTML = data.map(ext => `
         <h2>${ext.extid}</h2>
         <p class="summary">
-          ${ext.rooms - ext.solo_rooms} sessions / ${ext.solo_rooms} solo &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg room size ${Math.round((ext.users - ext.solo_rooms) / (ext.rooms - ext.solo_rooms) * 10) / 10} <span class="tip" data-tip="non-solo rooms only">ⓘ</span> &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h <span class="tip" data-tip="per user/room/day">ⓘ</span>
+          ${ext.rooms} rooms (${ext.rooms - ext.solo_rooms} groups, ${ext.solo_rooms} solo) &nbsp;·&nbsp; ${ext.users} users &nbsp;·&nbsp; avg room size ${Math.round((ext.users - ext.solo_rooms) / (ext.rooms - ext.solo_rooms) * 10) / 10} <span class="tip" data-tip="non-solo rooms only">ⓘ</span> &nbsp;·&nbsp; avg session ${ext.avg_duration_hours}h <span class="tip" data-tip="per user/room/day">ⓘ</span>
         </p>
         <table>
           <thead>
@@ -102,7 +102,7 @@
 
     const now = new Date();
     document.getElementById('utc-time').textContent =
-      now.toUTCString().replace('GMT', 'UTC') + '  ·  Day boundary: UTC-12';
+      now.toUTCString().replace('GMT', 'UTC');
 
     document.querySelector('.ranges').addEventListener('click', e => {
       const range = e.target.dataset.range;
