@@ -36,6 +36,9 @@ export async function getStats(db, range) {
             WHERE extid = ? AND ts >= ? AND roomid != ''
             GROUP BY roomid, uid, date((ts/1000 - 43200), 'unixepoch')
           )
+          -- Single-ping slices (closing ping lost or day boundary crossed)
+          -- have no measurable duration; leave them out of the average.
+          WHERE dur > 0
         ) AS avg_duration_hours
       FROM ping
       WHERE extid = ? AND ts >= ? AND roomid != ''
