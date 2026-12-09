@@ -1,15 +1,26 @@
-import { getStats } from './stats.js';
+import { getToday, getExt, dayKey } from './stats.js';
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === '/hb') return handleHb(url, env, ctx);
-    if (url.pathname === '/api/stats') return handleStats(url, env);
+    if (url.pathname === '/api/today') return json(await getToday(env.DB, env.EXTIDS ?? []));
+    if (url.pathname === '/api/ext') return handleExt(url, env);
 
     return new Response('Not found', { status: 404 });
   },
 };
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+    },
+  });
+}
 
 function handleHb(url, env, ctx) {
   const extid = url.searchParams.get('ext');
@@ -34,13 +45,18 @@ function handleHb(url, env, ctx) {
   });
 }
 
-async function handleStats(url, env) {
-  const range = url.searchParams.get('range') || '7d';
-  const data = await getStats(env.DB, range);
-  return new Response(JSON.stringify(data), {
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-    },
-  });
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function handleExt(url, env) {
+  const extid = url.searchParams.get('id');
+  if (!(env.EXTIDS ?? []).includes(extid)) return json({ error: 'unknown extid' }, 404);
+
+  const now = Date.now();
+  let to = url.searchParams.get('to');
+  let from = url.searchParams.get('from');
+  if (!DATE_RE.test(to ?? '') || isNaN(Date.parse(to))) to = dayKey(now);
+  if (!DATE_RE.test(from ?? '') || isNaN(Date.parse(from))) from = dayKey(Date.parse(to) - 29 * 86400000);
+  if (from > to) [from, to] = [to, from];
+
+  return json(await getExt(env.DB, extid, from, to));
 }

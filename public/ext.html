@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OBR Stats</title>
+  <link rel="stylesheet" href="stats.css">
+</head>
+<body>
+  <p><a href="obr.html">← all extensions</a></p>
+  <h1 id="title"></h1>
+  <div class="controls">
+    <span class="group">
+      <button data-group="days">day</button>
+      <button data-group="weeks">week</button>
+    </span>
+    <label>from <input type="date" id="from"></label>
+    <label>to <input type="date" id="to"></label>
+  </div>
+  <div id="output">Loading…</div>
+
+  <script>
+    const DAY = 86400000;
+    const dayKey = ts => new Date(ts).toISOString().slice(0, 10);
+    const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id') || '';
+    let group = params.get('group') === 'days' ? 'days' : 'weeks';
+    const fromEl = document.getElementById('from');
+    const toEl = document.getElementById('to');
+    toEl.value = params.get('to') || dayKey(Date.now());
+    fromEl.value = params.get('from') || dayKey(Date.parse(toEl.value) - 29 * DAY);
+    let data = null;
+
+    document.getElementById('title').textContent = id;
+    document.title = `OBR Stats · ${id}`;
+
+    function syncUrl() {
+      const p = new URLSearchParams({ id, from: fromEl.value, to: toEl.value, group });
+      history.replaceState(null, '', `?${p}`);
+    }
+
+    function syncButtons() {
+      document.querySelectorAll('[data-group]').forEach(b =>
+        b.classList.toggle('active', b.dataset.group === group));
+    }
+
+    async function load() {
+      syncUrl();
+      document.getElementById('output').textContent = 'Loading…';
+      try {
+        const p = new URLSearchParams({ id, from: fromEl.value, to: toEl.value });
+        const res = await fetch(`/api/ext?${p}`);
+        if (!res.ok) throw new Error(res.status);
+        data = await res.json();
+        render();
+      } catch (e) {
+        document.getElementById('output').textContent = 'Error loading stats.';
+      }
+    }
+
+    function render() {
+      const e = data;
+      const out = document.getElementById('output');
+      const label = group === 'weeks' ? 'Week of' : 'Date';
+      const groups = e.rooms - e.solo_rooms;
+      const avgSize = groups ? Math.round((e.users - e.solo_rooms) / groups * 10) / 10 : 0;
+      const buckets = e[group];
+      const noRoom = e.no_room[group];
+
+      out.innerHTML = `
+        <p class="summary">
+          ${e.rooms} rooms (${groups} groups, ${e.solo_rooms} solo) &nbsp;·&nbsp; ${e.users} users
+          &nbsp;·&nbsp; avg room size ${avgSize} <span class="tip" data-tip="non-solo rooms only">ⓘ</span>
+          &nbsp;·&nbsp; avg session ${e.avg_duration_hours}h <span class="tip" data-tip="per user/room/day">ⓘ</span>
+        </p>
+        <table>
+          <thead><tr><th>${label}</th><th>Rooms</th><th>Users</th></tr></thead>
+          <tbody>
+            ${buckets.map(b => `<tr><td>${esc(b.date)}</td><td>${b.rooms}</td><td>${b.users}</td></tr>`).join('')}
+          </tbody>
+          <tfoot><tr><td>Total</td><td>${e.rooms}</td><td>${e.users}</td></tr></tfoot>
+        </table>
+        ${e.no_room.users > 0 ? `
+        <h3>Index page</h3>
+        <p class="summary">${e.no_room.users} users loaded outside a room</p>
+        <table>
+          <thead><tr><th>${label}</th><th>Users</th></tr></thead>
+          <tbody>
+            ${noRoom.map(b => `<tr><td>${esc(b.date)}</td><td>${b.users}</td></tr>`).join('')}
+          </tbody>
+          <tfoot><tr><td>Total</td><td>${e.no_room.users}</td></tr></tfoot>
+        </table>` : ''}
+      `;
+    }
+
+    // Day/week only re-renders the already-fetched data: no extra query.
+    document.querySelector('.group').addEventListener('click', ev => {
+      const g = ev.target.dataset.group;
+      if (!g) return;
+      group = g;
+      syncButtons();
+      syncUrl();
+      if (data) render();
+    });
+    fromEl.addEventListener('change', load);
+    toEl.addEventListener('change', load);
+
+    syncButtons();
+    load();
+  </script>
+</body>
+</html>

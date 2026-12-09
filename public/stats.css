@@ -1,0 +1,29 @@
+body { font-family: monospace; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+h1 { margin-bottom: 0.5rem; }
+h2 { margin: 2rem 0 0.5rem; }
+h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; color: #555; }
+.muted { color: #999; margin-bottom: 0.5rem; }
+.controls { margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.controls button {
+  padding: 0.3rem 0.9rem;
+  cursor: pointer; border: 1px solid #999; background: #fff; font-family: inherit;
+}
+.controls button.active { font-weight: bold; background: #eee; }
+.controls input { font-family: inherit; }
+.summary { margin-bottom: 0.5rem; color: #555; }
+table { border-collapse: collapse; width: 100%; margin-bottom: 0.5rem; }
+th, td { border: 1px solid #ccc; padding: 0.35rem 0.75rem; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+thead tr { background: #f0f0f0; }
+tfoot tr { font-weight: bold; background: #f8f8f8; }
+#output { margin-top: 1rem; }
+.tip { position: relative; cursor: help; color: #999; font-weight: normal; }
+.tip::after {
+  content: attr(data-tip);
+  position: absolute; left: 1.2em; top: -0.3em;
+  background: #333; color: #fff;
+  padding: 0.2em 0.5em; border-radius: 3px;
+  white-space: nowrap; font-size: 0.85em;
+  display: none; z-index: 1;
+}
+.tip:hover::after { display: block; }

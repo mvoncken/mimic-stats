@@ -4,6 +4,11 @@ compatibility_date = "2025-01-01"
 
 assets = { directory = "./public" }
 
+[vars]
+# Extensions shown on the stats pages. Static so the start page never has to
+# scan the table for DISTINCT extid.
+EXTIDS = ["Owl20", "darklings-roller", "mimiclog", "tabletop-icons"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "mimic-stats"
