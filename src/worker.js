@@ -5,21 +5,27 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/hb') return handleHb(url, env, ctx);
-    if (url.pathname === '/api/today') return json(await getToday(env.DB, env.EXTIDS ?? []));
+    if (url.pathname === '/api/today') return dbJson(await getToday(env.DB, env.EXTIDS ?? []));
     if (url.pathname === '/api/ext') return handleExt(url, env);
 
     return new Response('Not found', { status: 404 });
   },
 };
 
-function json(data, status = 200) {
+function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
+      ...headers,
     },
   });
+}
+
+// D1-backed responses report what the query cost in a header.
+function dbJson({ rows_read, data }) {
+  return json(data, 200, { 'X-Rows-Read': String(rows_read ?? '') });
 }
 
 function handleHb(url, env, ctx) {
@@ -58,5 +64,5 @@ async function handleExt(url, env) {
   if (!DATE_RE.test(from ?? '') || isNaN(Date.parse(from))) from = dayKey(Date.parse(to) - 29 * 86400000);
   if (from > to) [from, to] = [to, from];
 
-  return json(await getExt(env.DB, extid, from, to));
+  return dbJson(await getExt(env.DB, extid, from, to));
 }

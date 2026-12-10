@@ -99,23 +99,23 @@ export function aggregate(rows, bucketFns = {}) {
 }
 
 export async function getToday(db, extids) {
-  if (!extids.length) return [];
+  if (!extids.length) return { rows_read: 0, data: [] };
   const since = Date.now() - DAY_MS;
-  const { results } = await db
+  const { results, meta } = await db
     .prepare(`SELECT ts, extid, roomid, uid FROM ping WHERE extid IN (${extids.map(() => '?').join(',')}) AND ts >= ?`)
     .bind(...extids, since)
     .all();
 
   const byExt = new Map(extids.map(id => [id, []]));
   for (const row of results) byExt.get(row.extid)?.push(row);
-  return extids.map(extid => ({ extid, ...aggregate(byExt.get(extid)) }));
+  return { rows_read: meta.rows_read, data: extids.map(extid => ({ extid, ...aggregate(byExt.get(extid)) })) };
 }
 
 // from/to: inclusive 'YYYY-MM-DD' UTC days.
 export async function getExt(db, extid, from, to) {
-  const { results } = await db
+  const { results, meta } = await db
     .prepare('SELECT ts, roomid, uid FROM ping WHERE extid = ? AND ts >= ? AND ts < ?')
     .bind(extid, Date.parse(from), Date.parse(to) + DAY_MS)
     .all();
-  return { extid, from, to, ...aggregate(results, { days: dayKey, weeks: weekKey }) };
+  return { rows_read: meta.rows_read, data: { extid, from, to, ...aggregate(results, { days: dayKey, weeks: weekKey }) } };
 }

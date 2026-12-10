@@ -11,14 +11,22 @@
   <p id="utc-time" class="muted"></p>
   <h2>Last 24h</h2>
   <div id="output">Loading…</div>
+  <p id="cost" class="muted"></p>
 
   <script>
     document.getElementById('utc-time').textContent = new Date().toUTCString().replace('GMT', 'UTC');
 
     const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
+    const fmt = n => n.toLocaleString('en-US');
+
     fetch('/api/today')
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(r.status);
+        const rows = r.headers.get('X-Rows-Read');
+        if (rows) document.getElementById('cost').textContent = `this page read ${fmt(+rows)} rows`;
+        return r.json();
+      })
       .then(data => {
         const out = document.getElementById('output');
         if (!data.length) { out.textContent = 'No extensions configured.'; return; }

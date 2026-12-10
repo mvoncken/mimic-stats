@@ -16,8 +16,10 @@
     </span>
     <label>from <input type="date" id="from"></label>
     <label>to <input type="date" id="to"></label>
+    <button id="apply">show</button>
   </div>
   <div id="output">Loading…</div>
+  <p id="cost" class="muted"></p>
 
   <script>
     const DAY = 86400000;
@@ -53,6 +55,9 @@
         const p = new URLSearchParams({ id, from: fromEl.value, to: toEl.value });
         const res = await fetch(`/api/ext?${p}`);
         if (!res.ok) throw new Error(res.status);
+        const rows = res.headers.get('X-Rows-Read');
+        document.getElementById('cost').textContent =
+          rows ? `this query read ${Number(rows).toLocaleString('en-US')} rows` : '';
         data = await res.json();
         render();
       } catch (e) {
@@ -104,8 +109,9 @@
       syncUrl();
       if (data) render();
     });
-    fromEl.addEventListener('change', load);
-    toEl.addEventListener('change', load);
+    // Dates only take effect on "show": every fetch is a D1 query, and date
+    // inputs fire change events while the user is still typing.
+    document.getElementById('apply').addEventListener('click', load);
 
     syncButtons();
     load();
