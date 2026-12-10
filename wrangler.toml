@@ -12,7 +12,7 @@ EXTIDS = ["Owl20", "darklings-roller", "mimiclog", "tabletop-icons"]
 [[d1_databases]]
 binding = "DB"
 database_name = "mimic-stats"
-database_id = "b7772b80-d233-4825-95df-871aac1a7555"
+database_id = "87f20675-d1bb-4c9a-a1f1-f0bf49d3e530"
 
 
 [observability]
