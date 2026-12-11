@@ -81,11 +81,11 @@
           &nbsp;·&nbsp; avg session ${e.avg_duration_hours}h <span class="tip" data-tip="per user/room/day">ⓘ</span>
         </p>
         <table>
-          <thead><tr><th>${label}</th><th>Rooms</th><th>Users</th></tr></thead>
+          <thead><tr><th>${label}</th><th>Rooms</th><th>Solo</th><th>Groups <span class="tip" data-tip="rooms - solo">ⓘ</span></th><th>Users</th></tr></thead>
           <tbody>
-            ${buckets.map(b => `<tr><td>${esc(b.date)}</td><td>${b.rooms}</td><td>${b.users}</td></tr>`).join('')}
+            ${buckets.map(b => `<tr><td>${esc(b.date)}</td><td>${b.rooms}</td><td>${b.solo_rooms}</td><td>${b.rooms - b.solo_rooms}</td><td>${b.users}</td></tr>`).join('')}
           </tbody>
-          <tfoot><tr><td>Total</td><td>${e.rooms}</td><td>${e.users}</td></tr></tfoot>
+          <tfoot><tr><td>Total</td><td>${e.rooms}</td><td>${e.solo_rooms}</td><td>${groups}</td><td>${e.users}</td></tr></tfoot>
         </table>
         ${e.no_room.users > 0 ? `
         <h3>Index page</h3>

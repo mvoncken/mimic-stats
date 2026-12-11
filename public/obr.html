@@ -34,7 +34,7 @@
           <table>
             <thead>
               <tr>
-                <th>Extension</th><th>Rooms</th><th>Solo</th><th>Users</th>
+                <th>Extension</th><th>Rooms</th><th>Solo</th><th>Groups <span class="tip" data-tip="rooms - solo">ⓘ</span></th><th>Users</th>
                 <th>Avg session <span class="tip" data-tip="per user/room/day">ⓘ</span></th>
                 <th>Index users <span class="tip" data-tip="loaded outside a room">ⓘ</span></th>
               </tr>
@@ -43,7 +43,7 @@
               ${data.map(e => `
                 <tr>
                   <td><a href="ext.html?id=${encodeURIComponent(e.extid)}">${esc(e.extid)}</a></td>
-                  <td>${e.rooms}</td><td>${e.solo_rooms}</td><td>${e.users}</td>
+                  <td>${e.rooms}</td><td>${e.solo_rooms}</td><td>${e.rooms - e.solo_rooms}</td><td>${e.users}</td>
                   <td>${e.avg_duration_hours}h</td><td>${e.no_room.users}</td>
                 </tr>`).join('')}
             </tbody>

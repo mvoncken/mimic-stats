@@ -16,11 +16,18 @@ export const weekKey = ts => {
 // day boundary to noon UTC so US evening sessions don't split across two days.
 const sessionDay = ts => dayKey(ts - 12 * 60 * 60 * 1000);
 
+// Rooms with exactly one user. roomUsers: Map roomid -> Set of uids.
+function countSolo(roomUsers) {
+  let n = 0;
+  for (const users of roomUsers.values()) if (users.size === 1) n++;
+  return n;
+}
+
 function bucketList(map, withRooms) {
   return [...map.keys()].sort().map(date => {
     const b = map.get(date);
     return withRooms
-      ? { date, rooms: b.rooms.size, users: b.users.size }
+      ? { date, rooms: b.rooms.size, solo_rooms: countSolo(b.rooms), users: b.users.size }
       : { date, users: b.users.size };
   });
 }
@@ -66,14 +73,16 @@ export function aggregate(rows, bucketFns = {}) {
     for (const name in bucketFns) {
       const key = bucketFns[name](ts);
       let b = buckets[name].get(key);
-      if (!b) buckets[name].set(key, b = { rooms: new Set(), users: new Set() });
-      b.rooms.add(roomid);
+      // rooms: roomid -> Set of uids, so solo rooms can be counted per bucket.
+      if (!b) buckets[name].set(key, b = { rooms: new Map(), users: new Set() });
+      let bru = b.rooms.get(roomid);
+      if (!bru) b.rooms.set(roomid, bru = new Set());
+      bru.add(uid);
       b.users.add(uid);
     }
   }
 
-  let solo = 0;
-  for (const ru of roomUsers.values()) if (ru.size === 1) solo++;
+  const solo = countSolo(roomUsers);
 
   // Cap at 12h guards against forgotten open tabs. Single-ping slices (closing
   // ping lost or day boundary crossed) have no measurable duration; leave them
